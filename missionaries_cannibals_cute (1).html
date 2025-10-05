@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Missionaries & Cannibals — Cute & Cartoony</title>
+<style>
+  :root{
+    --bg: #FFF7F0;
+    --sea: #cfeef8;
+    --bank: #fff;
+    --accent: #ff6b81;
+    --accent2: #6bd3ff;
+    --text: #222;
+  }
+  body{font-family: "Segoe UI", Roboto, Arial; background: linear-gradient(180deg,var(--bg),#FFF); color:var(--text); margin:0; padding:18px; display:flex; justify-content:center;}
+  .card{width:100%; max-width:980px; background:linear-gradient(180deg,#ffffff, #fffaf6); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.08); padding:18px;}
+  h1{margin:0 0 6px; font-size:20px; display:flex; align-items:center; gap:10px;}
+  .sub{color:#666; font-size:13px; margin-bottom:12px;}
+  .play-area{display:flex; gap:12px; align-items:center;}
+  .bank{flex:1; background:var(--bank); border-radius:12px; padding:12px; min-height:220px; box-shadow:inset 0 -6px 0 rgba(0,0,0,0.03); position:relative;}
+  .bank h3{margin:0 0 8px; font-size:15px;}
+  .river{width:140px; min-height:220px; display:flex; align-items:center; justify-content:center; background:linear-gradient(180deg,var(--sea),#bfefff); border-radius:12px; position:relative;}
+  .boat{width:120px; height:64px; background:linear-gradient(180deg,#fff3e6,#ffd9b3); border-radius:12px; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,0.12); position:absolute; left:10px; top: calc(50% - 32px); transform:translateX(0); transition:all 0.6s cubic-bezier(.2,.9,.3,1); border:2px solid #ffefde;}
+  .boat.right{left:auto; right:10px;}
+  .boat .label{font-weight:700; font-size:14px;}
+  .people{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  .person{width:54px; height:54px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:28px; box-shadow:0 6px 12px rgba(0,0,0,0.06); cursor:default;}
+  .M{background:linear-gradient(180deg,#e7fbff,#bfefff); color:#0b4966; border:2px solid #b9f0ff;}
+  .C{background:linear-gradient(180deg,#fff0f3,#ffd6e0); color:#6b0b2d; border:2px solid #ffb7cc;}
+  .controls{margin-top:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+  button{background:var(--accent); color:white; border:none; padding:10px 14px; border-radius:10px; font-weight:700; cursor:pointer; box-shadow:0 8px 18px rgba(255,107,129,0.12); transition:transform .12s ease;}
+  button.secondary{background:#6bd3ff; color:#024; box-shadow:0 8px 18px rgba(107,211,255,0.12);}
+  button.small{padding:8px 10px; border-radius:8px; font-weight:600;}
+  button:active{transform:translateY(2px) scale(.995);}
+  .status{margin-left:auto; font-size:14px; font-weight:700; color:#0a6e3a;}
+  .history{margin-top:12px; background:#fff; padding:10px; border-radius:10px; font-size:13px; box-shadow:inset 0 1px 0 rgba(0,0,0,0.02); max-height:160px; overflow:auto;}
+  .hint{font-size:13px; color:#666; margin-top:8px;}
+  .win{font-size:20px; color:#0a6e3a; font-weight:900;}
+  .footer{font-size:12px; color:#777; margin-top:10px;}
+  /* playful dots */
+  .dots{position:absolute; right:10px; top:10px; display:flex; gap:6px;}
+  .dot{width:8px;height:8px;border-radius:50%;}
+  .dot.a{background:#ffb7cc;}
+  .dot.b{background:#6bd3ff;}
+  .dot.c{background:#ffd76b;}
+  /* confetti */
+  .confetti{position:fixed; inset:0; pointer-events:none;}
+  @keyframes drop{0%{transform:translateY(-20vh) rotate(0)}100%{transform:translateY(120vh) rotate(540deg)}}
+  .c-piece{position:absolute; width:8px; height:12px; opacity:0.9; border-radius:2px; animation:drop 2s linear infinite;}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🧸 Missionaries & Cannibals — Cute & Cartoony</h1>
+  <div class="sub">Tap a move button — the boat will cross with fun animations. Goal: get everyone to the right bank. 🎉</div>
+
+  <div class="play-area">
+    <div class="bank" id="leftBank">
+      <div class="dots"><div class="dot a"></div><div class="dot b"></div><div class="dot c"></div></div>
+      <h3>Left Bank</h3>
+      <div class="people" id="leftPeople"></div>
+    </div>
+
+    <div class="river">
+      <div class="boat" id="boat">
+        <div class="label" id="boatLabel">Boat ⛵</div>
+      </div>
+    </div>
+
+    <div class="bank" id="rightBank">
+      <h3>Right Bank</h3>
+      <div class="people" id="rightPeople"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="doMove(1,0)">Send 1 Missionary 🧑‍🦱</button>
+    <button onclick="doMove(0,1)">Send 1 Cannibal 🧟</button>
+    <button class="secondary" onclick="doMove(1,1)">Send 1M + 1C ❤️‍🔥</button>
+    <button onclick="doMove(2,0)" class="small">Send 2 M 👬</button>
+    <button onclick="doMove(0,2)" class="small">Send 2 C 🧟🧟</button>
+
+    <div class="status" id="status">Safe ✅</div>
+  </div>
+
+  <div class="hint">Simple rules: Boat carries 1 or 2. If missionaries are outnumbered on a bank, it's invalid. I'll stop bad moves.</div>
+
+  <div class="history" id="history"><strong>Moves:</strong><br/><span id="histList">Start: (3M,3C)</span></div>
+  <div class="footer">Open this file on your phone or PC. If you want, I can host it and make a QR code.</div>
+</div>
+
+<div class="confetti" id="confettiArea" aria-hidden="true"></div>
+
+<script>
+// Initial state: counts on left bank
+let state = {M:3, C:3, B:'L'}; // B: boat side 'L' or 'R'
+const leftPeople = document.getElementById('leftPeople');
+const rightPeople = document.getElementById('rightPeople');
+const boat = document.getElementById('boat');
+const status = document.getElementById('status');
+const histList = document.getElementById('histList');
+const confetti = document.getElementById('confettiArea');
+
+function render(){
+  leftPeople.innerHTML='';
+  rightPeople.innerHTML='';
+  for(let i=0;i<state.M;i++){
+    const d = document.createElement('div'); d.className='person M'; d.textContent='🧑‍🦱'; leftPeople.appendChild(d);
+  }
+  for(let i=0;i<state.C;i++){
+    const d = document.createElement('div'); d.className='person C'; d.textContent='🧟'; leftPeople.appendChild(d);
+  }
+  const Mr = 3 - state.M, Cr = 3 - state.C;
+  for(let i=0;i<Mr;i++){
+    const d = document.createElement('div'); d.className='person M'; d.textContent='🧑‍🦱'; rightPeople.appendChild(d);
+  }
+  for(let i=0;i<Cr;i++){
+    const d = document.createElement('div'); d.className='person C'; d.textContent='🧟'; rightPeople.appendChild(d);
+  }
+
+  // boat position
+  if(state.B === 'L'){ boat.classList.remove('right'); }
+  else { boat.classList.add('right'); }
+
+  // validity
+  const v = validState(state.M, state.C);
+  if(v.valid){ status.textContent='Safe ✅'; status.style.color='#0a6e3a'; }
+  else { status.textContent='Invalid ❌ — '+v.msg; status.style.color='#b10f2d'; }
+}
+
+function validState(M,C){
+  if(M < 0 || C < 0 || M > 3 || C > 3) return {valid:false, msg:'counts out of range'};
+  if(M > 0 && M < C) return {valid:false, msg:'Left bank missionaries outnumbered'};
+  const Mr = 3-M, Cr = 3-C;
+  if(Mr > 0 && Mr < Cr) return {valid:false, msg:'Right bank missionaries outnumbered'};
+  return {valid:true, msg:''};
+}
+
+function doMove(m,c){
+  if(m + c < 1 || m + c > 2){ alert('Boat must carry 1 or 2 people'); return; }
+  // compute new state
+  let nM = state.M, nC = state.C, nB = state.B === 'L' ? 'R' : 'L';
+  if(state.B === 'L'){ nM = nM - m; nC = nC - c; } else { nM = nM + m; nC = nC + c; }
+  // check counts
+  if(nM < 0 || nC < 0 || nM > 3 || nC > 3){ alert('Not enough people on that bank'); return; }
+  // check safety
+  const v = validState(nM, nC);
+  if(!v.valid){ // playful rejection
+    shakeBoat(); flashStatus('Invalid move!'); return;
+  }
+  // animate boat crossing
+  animateBoat(()=>{
+    state = {M:nM, C:nC, B:nB};
+    histList.innerHTML += '<br/>' + (m + 'M ' + c + 'C: ' + (state.B === 'L' ? '-> Left' : '-> Right') + '  (' + state.M + 'M,' + state.C + 'C)');
+    render();
+    if(state.M === 0 && state.C === 0 && state.B === 'R'){ celebrate(); }
+  });
+}
+
+function animateBoat(cb){
+  // simple two-step transform using CSS class 'right'
+  boat.style.transition = 'transform 0.55s cubic-bezier(.2,.9,.3,1), left 0.55s';
+  if(state.B === 'L'){
+    // move to right
+    boat.classList.add('right');
+  } else {
+    boat.classList.remove('right');
+  }
+  // after transition complete, call cb after 600ms
+  setTimeout(cb, 620);
+}
+
+function shakeBoat(){
+  const orig = boat.style.transform;
+  boat.animate([
+    { transform: 'translateX(0)' },
+    { transform: 'translateX(-8px)' },
+    { transform: 'translateX(8px)' },
+    { transform: 'translateX(0)' }
+  ], {duration:420});
+}
+
+function flashStatus(txt){
+  status.textContent = txt;
+  status.style.color = '#b10f2d';
+  setTimeout(()=>{ const v = validState(state.M, state.C); status.textContent = v.valid ? 'Safe ✅' : 'Invalid ❌'; status.style.color = v.valid ? '#0a6e3a' : '#b10f2d'; }, 900);
+}
+
+function celebrate(){
+  // confetti pieces
+  confetti.innerHTML = '';
+  for(let i=0;i<40;i++){
+    const p = document.createElement('div'); p.className='c-piece';
+    p.style.background = ['#ffb7cc','#6bd3ff','#ffd76b','#c3ffb3'][i%4];
+    p.style.left = Math.random()*100 + '%';
+    p.style.top = '-10%';
+    p.style.transform = 'rotate(' + (Math.random()*360) + 'deg)';
+    p.style.animationDelay = (Math.random()*0.6) + 's';
+    p.style.animationDuration = (1.4 + Math.random()*1.2) + 's';
+    confetti.appendChild(p);
+  }
+  // big message
+  const prev = histList.innerHTML;
+  histList.innerHTML = prev + '<br/><span class="win">🎉 You won! All across safely. 🎉</span>';
+  // remove confetti after time
+  setTimeout(()=>{ confetti.innerHTML=''; }, 2500);
+}
+
+// initial
+render();
+</script>
+</body>
+</html>
